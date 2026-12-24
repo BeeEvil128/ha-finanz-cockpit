@@ -58,8 +58,7 @@
         "name": "Due in 14 days"
       },
       "unassigned_count": {
-        "name": "Unassigned payments",
-        "unit_of_measurement": "payments"
+        "name": "Unassigned payments"
       }
     }
   },

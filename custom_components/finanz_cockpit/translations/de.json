@@ -58,8 +58,7 @@
         "name": "Fällig in 14 Tagen"
       },
       "unassigned_count": {
-        "name": "Nicht zugeordnete Zahlungen",
-        "unit_of_measurement": "Zahlungen"
+        "name": "Nicht zugeordnete Zahlungen"
       }
     }
   },

@@ -115,6 +115,8 @@ class FinanzManager:
         self.data = await self._store.async_load() or self._new_data()
         await self.hass.async_add_executor_job(self._remove_orphans)
         # An update may know more than the version that stored the data.
+        for item in (*self.data["transactions"].values(), *self.data["fixed"].values()):
+            item["name"] = logic.clean_name(item["name"])
         self._sort_in()
         if self.accounts:
             self._unsub.append(

@@ -267,3 +267,15 @@ def test_paypal_fixed_cost_moves_to_the_purchase() -> None:
         "bank": "transfer",
     }
     assert "2026-12-01" in logic.paid_periods(data)["n"]
+
+
+def test_question_marks_from_the_bank_are_removed() -> None:
+    data = empty()
+    rows = [row("2026-12-06", -9.99, "Tesla?DE?Subscription")]
+    assert logic.import_transactions(data, "a", rows, "EUR") == 1
+    assert logic.import_transactions(data, "a", rows, "EUR") == 0
+    # A search word saved before the names were cleaned still fits.
+    data["fixed"]["t"] = fixed("t", 9.99, match="tesla?de?subscription")
+    logic.classify(data)
+    booking = next(iter(data["transactions"].values()))
+    assert (booking["name"], booking["status"]) == ("Tesla DE Subscription", "fixed")

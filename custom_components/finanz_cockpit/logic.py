@@ -57,6 +57,11 @@ def redact(text: str) -> str:
     return _LONG_NUMBER.sub("#", _IBAN.sub("#", text))
 
 
+def clean_name(name: str) -> str:
+    """Make names readable: some banks send ? where a space or umlaut was."""
+    return " ".join(re.sub(r"\?+", " ", name).split())
+
+
 def merchant_key(name: str, text: str = "") -> str:
     """Return a stable key for a merchant, without branch numbers and punctuation."""
     source = name or text
@@ -161,7 +166,7 @@ def import_transactions(
         amount = to_amount(row["amount"])
         if not amount:
             continue
-        name = str(row.get("counterparty") or "").strip()[:80]
+        name = str(row.get("counterparty") or "").strip()[:80]  # raw: part of the key
         text = str(row.get("description") or "").strip()[:240]
         raw = row.get("raw") if isinstance(row.get("raw"), dict) else {}
         base = raw.get("entry_reference") or f"{booked}|{amount}|{name}|{text}"
@@ -174,7 +179,7 @@ def import_transactions(
             "account": account,
             "date": purchase_date(text, booked).isoformat(),
             "amount": amount,
-            "name": name,
+            "name": clean_name(name),
             "text": text,
             "status": "open" if amount < 0 else "income",
             "ref": None,
@@ -191,8 +196,8 @@ def matches_fixed(item: dict[str, Any], booking: dict[str, Any]) -> bool:
         return False
     if abs(abs(booking["amount"]) - item["amount"]) > item["amount"] * AMOUNT_TOLERANCE + 0.005:
         return False
-    haystack = f"{booking['name']} {booking['text']}".lower()
-    terms = [term.strip().lower() for term in (item.get("match") or item["name"]).split(",")]
+    haystack = clean_name(f"{booking['name']} {booking['text']}").lower()
+    terms = [clean_name(term).lower() for term in (item.get("match") or item["name"]).split(",")]
     return any(len(term) >= 3 and term in haystack for term in terms)
 
 
