@@ -1,0 +1,15 @@
+{
+  "domain": "finanz_cockpit",
+  "name": "Finanz-Cockpit",
+  "after_dependencies": ["ai_task", "enablebanking"],
+  "codeowners": ["@BeeEvil128"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "media_source", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/BeeEvil128/ha-finanz-cockpit",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/BeeEvil128/ha-finanz-cockpit/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

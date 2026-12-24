@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Finanz-Cockpit",
+        "data": {
+          "accounts": "Accounts",
+          "ai_entity": "AI for receipts",
+          "ai_transactions": "AI may also assign card payments",
+          "all_users": "Visible to all users",
+          "keep_images": "Keep receipt photos"
+        },
+        "data_description": {
+          "accounts": "Sensors with your balances. Transactions are only available for Enable Banking accounts.",
+          "ai_entity": "Gets the photos of your receipts to read them. With a cloud provider they leave your home.",
+          "ai_transactions": "Sends merchant, date, amount and part of the payment text to the AI. IBANs and long numbers are removed first. Without this option you assign each merchant once yourself; after that it is automatic.",
+          "all_users": "Off: only administrators see the page. Every Home Assistant user can still see the sensors.",
+          "keep_images": "Off: the photo is deleted after reading."
+        },
+        "description": "Everything that was found is already selected, so **Submit** (OK) is usually enough.\n\nNo bank account yet? Set up [Enable Banking]({bank_url}) first. To read receipts you need an [AI task]({ai_url}) that understands pictures. You can add both later."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "accounts": "Accounts",
+          "ai_entity": "AI for receipts",
+          "ai_transactions": "AI may also assign card payments",
+          "all_users": "Visible to all users",
+          "keep_images": "Keep receipt photos"
+        },
+        "data_description": {
+          "accounts": "Sensors with your balances. Transactions are only available for Enable Banking accounts.",
+          "ai_entity": "Gets the photos of your receipts to read them. With a cloud provider they leave your home.",
+          "ai_transactions": "Sends merchant, date, amount and part of the payment text to the AI. IBANs and long numbers are removed first. Without this option you assign each merchant once yourself; after that it is automatic.",
+          "all_users": "Off: only administrators see the page. Every Home Assistant user can still see the sensors.",
+          "keep_images": "Off: the photo is deleted after reading."
+        },
+        "description": "Everything that was found is already selected, so **Submit** (OK) is usually enough.\n\nNo bank account yet? Set up [Enable Banking]({bank_url}) first. To read receipts you need an [AI task]({ai_url}) that understands pictures. You can add both later."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "free": {
+        "name": "Free this month"
+      },
+      "balance": {
+        "name": "Total balance"
+      },
+      "spent": {
+        "name": "Spent this month"
+      },
+      "upcoming": {
+        "name": "Due in 14 days"
+      },
+      "unassigned_count": {
+        "name": "Unassigned payments",
+        "unit_of_measurement": "payments"
+      }
+    }
+  },
+  "exceptions": {
+    "no_bank": {
+      "message": "No Enable Banking account is selected, or the integration is not loaded."
+    },
+    "sync_running": {
+      "message": "The sync is already running."
+    },
+    "sync_limit": {
+      "message": "Transactions were already fetched {limit} times in the last 24 hours. Banks usually allow only 4 requests a day, please try again later."
+    },
+    "no_ai": {
+      "message": "No AI for receipts is selected. You find it in the settings of the integration."
+    },
+    "scan_failed": {
+      "message": "The AI did not return a usable answer. Please try again."
+    },
+    "not_readable": {
+      "message": "There was no readable receipt in the photo. Lay the whole receipt flat and use good light."
+    },
+    "wrong_file": {
+      "message": "Please upload only JPG, PNG, WebP or PDF."
+    },
+    "not_found": {
+      "message": "The entry was not found."
+    },
+    "not_loaded": {
+      "message": "Finanz-Cockpit is not loaded."
+    },
+    "budget_exists": {
+      "message": "There already is a budget named \"{name}\"."
+    }
+  },
+  "services": {
+    "sync": {
+      "name": "Fetch transactions",
+      "description": "Fetches new transactions of all accounts. This happens every morning by itself; banks allow only a few requests a day."
+    }
+  }
+}

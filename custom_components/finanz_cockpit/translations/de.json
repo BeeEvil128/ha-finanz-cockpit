@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Finanz-Cockpit einrichten",
+        "data": {
+          "accounts": "Konten",
+          "ai_entity": "KI für Kassenbons",
+          "ai_transactions": "KI darf auch Kartenzahlungen zuordnen",
+          "all_users": "Für alle Benutzer sichtbar",
+          "keep_images": "Bon-Fotos aufbewahren"
+        },
+        "data_description": {
+          "accounts": "Sensoren mit deinen Kontoständen. Umsätze gibt es nur für Konten von Enable Banking.",
+          "ai_entity": "Bekommt die Fotos deiner Kassenbons zum Auslesen. Bei einem Cloud-Anbieter verlassen sie dabei dein Zuhause.",
+          "ai_transactions": "Schickt Händler, Datum, Betrag und einen Teil des Verwendungszwecks an die KI. IBANs und lange Nummern werden vorher entfernt. Ohne diese Option ordnest du jeden Händler einmal selbst zu, danach geht es automatisch.",
+          "all_users": "Aus: Nur Administratoren sehen die Seite. Die Sensoren sieht in Home Assistant trotzdem jeder Benutzer.",
+          "keep_images": "Aus: Das Foto wird nach dem Auslesen gelöscht."
+        },
+        "description": "Alles Gefundene ist schon ausgewählt, meist genügt **OK**.\n\nNoch kein Bankkonto dabei? Richte zuerst [Enable Banking]({bank_url}) ein. Zum Lesen von Kassenbons brauchst du eine [KI-Aufgabe]({ai_url}), die Bilder versteht. Beides lässt sich später nachtragen."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "accounts": "Konten",
+          "ai_entity": "KI für Kassenbons",
+          "ai_transactions": "KI darf auch Kartenzahlungen zuordnen",
+          "all_users": "Für alle Benutzer sichtbar",
+          "keep_images": "Bon-Fotos aufbewahren"
+        },
+        "data_description": {
+          "accounts": "Sensoren mit deinen Kontoständen. Umsätze gibt es nur für Konten von Enable Banking.",
+          "ai_entity": "Bekommt die Fotos deiner Kassenbons zum Auslesen. Bei einem Cloud-Anbieter verlassen sie dabei dein Zuhause.",
+          "ai_transactions": "Schickt Händler, Datum, Betrag und einen Teil des Verwendungszwecks an die KI. IBANs und lange Nummern werden vorher entfernt. Ohne diese Option ordnest du jeden Händler einmal selbst zu, danach geht es automatisch.",
+          "all_users": "Aus: Nur Administratoren sehen die Seite. Die Sensoren sieht in Home Assistant trotzdem jeder Benutzer.",
+          "keep_images": "Aus: Das Foto wird nach dem Auslesen gelöscht."
+        },
+        "description": "Alles Gefundene ist schon ausgewählt, meist genügt **OK**.\n\nNoch kein Bankkonto dabei? Richte zuerst [Enable Banking]({bank_url}) ein. Zum Lesen von Kassenbons brauchst du eine [KI-Aufgabe]({ai_url}), die Bilder versteht. Beides lässt sich später nachtragen."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "free": {
+        "name": "Frei diesen Monat"
+      },
+      "balance": {
+        "name": "Kontostand gesamt"
+      },
+      "spent": {
+        "name": "Ausgegeben diesen Monat"
+      },
+      "upcoming": {
+        "name": "Fällig in 14 Tagen"
+      },
+      "unassigned_count": {
+        "name": "Nicht zugeordnete Zahlungen",
+        "unit_of_measurement": "Zahlungen"
+      }
+    }
+  },
+  "exceptions": {
+    "no_bank": {
+      "message": "Es ist kein Konto von Enable Banking ausgewählt oder die Integration ist nicht geladen."
+    },
+    "sync_running": {
+      "message": "Der Abruf läuft schon."
+    },
+    "sync_limit": {
+      "message": "Die Umsätze wurden in den letzten 24 Stunden schon {limit}-mal geholt. Banken erlauben meist nur 4 Abrufe am Tag, bitte versuche es später noch einmal."
+    },
+    "no_ai": {
+      "message": "Es ist keine KI für Kassenbons ausgewählt. Du findest sie in den Einstellungen der Integration."
+    },
+    "scan_failed": {
+      "message": "Die KI hat keine brauchbare Antwort geliefert. Bitte versuche es noch einmal."
+    },
+    "not_readable": {
+      "message": "Auf dem Foto war kein lesbarer Kassenbon. Am besten den ganzen Bon flach und bei gutem Licht fotografieren."
+    },
+    "wrong_file": {
+      "message": "Bitte nur JPG, PNG, WebP oder PDF hochladen."
+    },
+    "not_found": {
+      "message": "Der Eintrag wurde nicht gefunden."
+    },
+    "not_loaded": {
+      "message": "Finanz-Cockpit ist nicht geladen."
+    },
+    "budget_exists": {
+      "message": "Ein Budget namens „{name}“ gibt es schon."
+    }
+  },
+  "services": {
+    "sync": {
+      "name": "Umsätze abrufen",
+      "description": "Holt neue Umsätze aller Konten. Das geschieht jeden Morgen von selbst; Banken erlauben nur wenige Abrufe am Tag."
+    }
+  }
+}

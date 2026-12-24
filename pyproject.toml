@@ -1,0 +1,23 @@
+[project]
+name = "ha-finanz-cockpit"
+version = "0.1.0"
+requires-python = ">=3.14.2"
+
+[project.optional-dependencies]
+dev = ["pytest-homeassistant-custom-component", "ruff"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "E", "F", "I", "N", "PT", "RUF", "SIM", "UP", "W"]
+ignore = ["RUF001"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]

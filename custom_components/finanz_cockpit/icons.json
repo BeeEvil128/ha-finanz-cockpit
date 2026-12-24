@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "sensor": {
+      "free": { "default": "mdi:wallet-outline" },
+      "balance": { "default": "mdi:bank" },
+      "spent": { "default": "mdi:cart-outline" },
+      "upcoming": { "default": "mdi:calendar-clock" },
+      "unassigned_count": { "default": "mdi:help-circle-outline" }
+    }
+  },
+  "services": { "sync": { "service": "mdi:bank-transfer" } }
+}
