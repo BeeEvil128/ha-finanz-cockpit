@@ -2,6 +2,7 @@
   "domain": "finanz_cockpit",
   "name": "Finanz-Cockpit",
   "after_dependencies": ["ai_task", "enablebanking"],
+  "categories": ["finance"],
   "codeowners": ["@BeeEvil128"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "media_source", "panel_custom", "websocket_api"],
