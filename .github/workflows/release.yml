@@ -1,0 +1,50 @@
+# Bereitet eine neue Version vor: Steht auf main eine Versionsnummer im Manifest, die es
+# noch nicht gibt, entsteht ein Release-Entwurf mit finanz_cockpit.zip im Anhang.
+# Der Entwurf wird von Hand veröffentlicht. Den Text liefert CHANGELOG.md.
+name: Release vorbereiten
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/finanz_cockpit/**
+      - CHANGELOG.md
+      - hacs.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  entwurf:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Entwurf mit ZIP anlegen oder auffrischen
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version custom_components/finanz_cockpit/manifest.json)
+          tag="v$version"
+          entwurf=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo fehlt)
+          if [ "$entwurf" = false ]; then
+            echo "$tag ist schon veröffentlicht, nichts zu tun."
+            exit 0
+          fi
+          awk -v v="## $version" '$0 == v {an = 1; next} /^## / {an = 0} an' CHANGELOG.md > notizen.md
+          if ! grep -q '[^[:space:]]' notizen.md; then
+            echo "::error::In CHANGELOG.md fehlt der Abschnitt $version."
+            exit 1
+          fi
+          # Der Marketplace erwartet die Dateien der Integration direkt im ZIP, ohne Ordner
+          git archive --format=zip --output=finanz_cockpit.zip HEAD:custom_components/finanz_cockpit
+          if [ "$entwurf" = true ]; then
+            gh release edit "$tag" --draft --target "$GITHUB_SHA" --title "Finanz-Cockpit $version" --notes-file notizen.md
+            gh release upload "$tag" finanz_cockpit.zip --clobber
+          else
+            gh release create "$tag" finanz_cockpit.zip --draft --target "$GITHUB_SHA" --title "Finanz-Cockpit $version" --notes-file notizen.md
+          fi

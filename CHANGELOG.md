@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Der Marketplace lädt jetzt eine fertige ZIP-Datei je Version. Dadurch zählt GitHub die Downloads. An den Funktionen ändert sich nichts.
+
 ## 0.1.2
 
 - Namen von der Bank sind lesbar: „Tesla?DE?Subscription“ heißt jetzt „Tesla DE Subscription“, auch bei vorhandenen Einträgen.
