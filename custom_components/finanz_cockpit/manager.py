@@ -114,6 +114,8 @@ class FinanzManager:
         """Load the data and start listening."""
         self.data = await self._store.async_load() or self._new_data()
         await self.hass.async_add_executor_job(self._remove_orphans)
+        # An update may know more than the version that stored the data.
+        self._sort_in()
         if self.accounts:
             self._unsub.append(
                 async_track_state_change_event(self.hass, self.accounts, self._account_changed)
@@ -192,6 +194,19 @@ class FinanzManager:
             for entity_id in self.accounts
             if (known := registry.async_get(entity_id)) and known.platform == BANK_DOMAIN
         ]
+
+    def _paypal_accounts(self) -> frozenset[str]:
+        """Return the PayPal accounts, by the id their transactions are stored with."""
+        registry = er.async_get(self.hass)
+        found = set()
+        for entity_id in self._bank_accounts():
+            known = registry.async_get(entity_id)
+            entry = self.hass.config_entries.async_get_entry(known.config_entry_id or "")
+            state = self.hass.states.get(entity_id)
+            bank = str(state.attributes.get("aspsp") or "") if state else ""
+            if "paypal" in f"{entry.title if entry else ''} {bank}".lower():
+                found.add(known.id)
+        return frozenset(found)
 
     # --- reading -------------------------------------------------------------
 
@@ -289,7 +304,7 @@ class FinanzManager:
     # --- editing -------------------------------------------------------------
 
     def _sort_in(self) -> None:
-        logic.classify(self.data)
+        logic.classify(self.data, self._paypal_accounts())
         logic.link_receipts(self.data)
 
     @callback

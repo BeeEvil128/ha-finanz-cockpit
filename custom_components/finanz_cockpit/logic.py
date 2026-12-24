@@ -13,6 +13,7 @@ from typing import Any
 RHYTHMS = {"monthly": 1, "quarterly": 3, "halfyearly": 6, "yearly": 12}
 AMOUNT_TOLERANCE = 0.15
 RECEIPT_MAX_DAYS = 3
+PAYPAL_MAX_DAYS = 7
 
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b")
 _LONG_NUMBER = re.compile(r"\d{6,}")
@@ -195,8 +196,11 @@ def matches_fixed(item: dict[str, Any], booking: dict[str, Any]) -> bool:
     return any(len(term) >= 3 and term in haystack for term in terms)
 
 
-def classify(data: dict[str, Any]) -> None:
-    """Assign everything that is certain: fixed items, own transfers, learned rules."""
+def classify(data: dict[str, Any], paypal: frozenset[str] = frozenset()) -> None:
+    """Assign everything that is certain: fixed items, own transfers, learned rules.
+
+    paypal holds the accounts that are PayPal accounts.
+    """
     pending = sorted(
         (
             t
@@ -226,6 +230,8 @@ def classify(data: dict[str, Any]) -> None:
                 booking["status"] = other["status"] = "transfer"
                 break
 
+    _skip_paypal_debits(data, pending, paypal)
+
     for booking in pending:
         if booking["status"] != "open":
             continue
@@ -234,6 +240,51 @@ def classify(data: dict[str, Any]) -> None:
             booking["status"] = "ignored"
         elif rule in data["budgets"]:
             booking["status"], booking["ref"] = "budget", rule
+
+
+def _skip_paypal_debits(
+    data: dict[str, Any], pending: list[dict[str, Any]], paypal: frozenset[str]
+) -> None:
+    """Count a PayPal purchase once.
+
+    It shows up twice: in the PayPal account, with the name of the shop, and a few
+    days later as a direct debit of PayPal on the bank account. The purchase counts,
+    the debit becomes a transfer. Each purchase explains one debit only.
+    """
+    if not paypal:
+        return
+    purchases = [
+        t
+        for t in data["transactions"].values()
+        if t["account"] in paypal and t["amount"] < 0 and t["status"] != "transfer"
+    ]
+    used = {t["purchase"] for t in data["transactions"].values() if t.get("purchase")}
+    for debit in pending:
+        if (
+            debit["account"] in paypal
+            or debit["amount"] > 0
+            or debit["status"] not in ("open", "fixed")
+            or debit["receipt"]
+            or "paypal" not in f"{debit['name']} {debit['text']}".lower()
+        ):
+            continue
+        booked = parse_date(debit["date"])
+        fitting = [
+            t
+            for t in purchases
+            if t["id"] not in used
+            and abs(t["amount"] - debit["amount"]) < 0.005
+            and (bought := parse_date(t["date"]))
+            and booked
+            and -1 <= (booked - bought).days <= PAYPAL_MAX_DAYS
+        ]
+        if not fitting:
+            continue
+        purchase = min(fitting, key=lambda t: _days_apart(t["date"], debit["date"]))
+        used.add(purchase["id"])
+        if debit["status"] == "fixed" and purchase["status"] == "open" and not purchase["manual"]:
+            purchase["status"], purchase["ref"] = "fixed", debit["ref"]
+        debit["status"], debit["ref"], debit["purchase"] = "transfer", None, purchase["id"]
 
 
 def release(data: dict[str, Any], ref: str, *, only_automatic: bool = False) -> None:

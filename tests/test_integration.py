@@ -5,8 +5,13 @@ from pathlib import Path
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.finanz_cockpit import logic
 from custom_components.finanz_cockpit.const import DOMAIN
 
 from .conftest import JPEG
@@ -213,3 +218,28 @@ async def test_remove_leaves_nothing(hass, entry, hass_storage) -> None:
     assert DOMAIN not in hass_storage
     assert not folder.exists()  # noqa: ASYNC240
     assert "finanz-cockpit" not in hass.data["frontend_panels"]
+
+
+async def test_paypal_account_is_recognised(hass: HomeAssistant, bank, ai) -> None:
+    """The bank named PayPal is found, and old data is corrected at the start."""
+    own = MockConfigEntry(domain="enablebanking", title="PayPal")
+    own.add_to_hass(hass)
+    paypal = er.async_get(hass).async_get_or_create(
+        "sensor", "enablebanking", "pp", suggested_object_id="pp", config_entry=own
+    )
+    hass.states.async_set(paypal.entity_id, "5", {"currency": "EUR"})
+    entry = MockConfigEntry(domain=DOMAIN, options={"accounts": [bank.sensor, paypal.entity_id]})
+    entry.add_to_hass(hass)
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    giro = er.async_get(hass).async_get(bank.sensor).id
+    data = entry.runtime_data.data
+    day = dt_util.now().date().isoformat()
+    for account, name in ((giro, "PayPal Europe"), (paypal.id, "Shop")):
+        logic.import_transactions(
+            data, account, [{"date": day, "amount": -25, "counterparty": name}], "EUR"
+        )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    status = {t["account"]: t["status"] for t in entry.runtime_data.data["transactions"].values()}
+    assert status == {giro: "transfer", paypal.id: "open"}

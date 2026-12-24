@@ -222,3 +222,48 @@ def test_build_receipt_cleans_ai_answer() -> None:
     assert [i["budget"] for i in result["items"]] == ["food", None]
     assert logic.build_receipt({"readable": False}, {}, today) is None
     assert logic.build_receipt([], {}, today) is None
+
+
+def _paypal(purchases: list, debits: list) -> dict:
+    data = empty()
+    logic.import_transactions(data, "pp", purchases, "EUR")
+    logic.import_transactions(data, "bank", debits, "EUR")
+    return data
+
+
+def test_paypal_purchase_counts_once() -> None:
+    debit = "PayPal Europe S.a.r.l."
+    data = _paypal(
+        [row("2026-12-01", -25, "Shop A"), row("2026-12-01", -9, "Shop B")],
+        [
+            row("2026-12-04", -25, debit),
+            row("2026-12-05", -25, debit),  # no purchase left: stays visible
+            row("2026-12-20", -9, debit),  # too late
+            row("2026-12-02", -25, "Baumarkt"),  # same amount, not PayPal
+        ],
+    )
+    for _ in range(2):  # running again must not use a purchase twice
+        logic.classify(data, frozenset({"pp"}))
+        found = [t["date"] for t in data["transactions"].values() if t["status"] == "transfer"]
+        assert found == ["2026-12-04"]
+    assert logic.spending(data, "2026-12") == {None: 25 + 9 + 25 + 9 + 25}
+
+
+def test_paypal_debit_counts_without_paypal_account() -> None:
+    data = _paypal([], [row("2026-12-04", -25, "PayPal Europe")])
+    logic.classify(data)
+    assert logic.spending(data, "2026-12") == {None: 25}
+
+
+def test_paypal_fixed_cost_moves_to_the_purchase() -> None:
+    data = _paypal(
+        [row("2026-12-01", -13, "NF Intl")],
+        [row("2026-12-03", -13, "PayPal", "Einkauf bei Netflix")],
+    )
+    data["fixed"]["n"] = fixed("n", 13, match="netflix")
+    logic.classify(data, frozenset({"pp"}))
+    assert {t["account"]: t["status"] for t in data["transactions"].values()} == {
+        "pp": "fixed",
+        "bank": "transfer",
+    }
+    assert "2026-12-01" in logic.paid_periods(data)["n"]
